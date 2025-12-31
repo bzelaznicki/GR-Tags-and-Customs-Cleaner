@@ -1,1 +1,72 @@
-console.log("Hello via Bun!");
+import { type GrApiCreds, deleteTags, getTags } from "./grApi";
+import { parseArgs } from "util";
+import { readTagsFromCsv } from "./csv";
+import { createInterface } from "readline/promises";
+
+const endpointMap: Record<string, GrApiCreds["environment"]> = {
+	PL: "https://api3.getresponse360.pl/v3/",
+	US: "https://api3.getresponse360.com/v3/",
+	SMB: "https://api.getresponse.com/v3/",
+};
+
+async function main() {
+	const { values, positionals } = parseArgs({
+		args: Bun.argv,
+		options: {
+			apiKey: {
+				type: "string",
+			},
+			mailingDomain: {
+				type: "string",
+			},
+			environment: {
+				type: "string",
+			},
+			file: {
+				type: "string",
+			},
+		},
+		strict: true,
+		allowPositionals: true,
+	});
+
+	if (!values.apiKey) {
+		throw new Error("Missing required --apiKey");
+	}
+	if (!values.environment) {
+		throw new Error("Missing required --environment");
+	}
+
+	const environment =
+		endpointMap[values.environment.toUpperCase()] ??
+		(values.environment as GrApiCreds["environment"]);
+
+	const creds: GrApiCreds = {
+		apiKey: values.apiKey,
+		mailingDomain: values.mailingDomain,
+		environment,
+	};
+
+	const fileTags = values.file ? await readTagsFromCsv(values.file) : [];
+	const combinedTags = [...new Set([...fileTags, ...positionals])];
+
+	if (combinedTags.length === 0) {
+		throw new Error("No tags provided. Pass tag names or use --file.");
+	}
+
+	const tags = await getTags(creds, combinedTags);
+	console.log(`Found ${tags.length} tags.`);
+	const rl = createInterface({ input: process.stdin, output: process.stdout });
+	try {
+		const answer = await rl.question("Delete them? (y/N): ");
+		if (!/^(y|yes)$/i.test(answer.trim())) {
+			console.log("Aborted.");
+			return;
+		}
+		await deleteTags(creds, tags);
+	} finally {
+		rl.close();
+	}
+}
+
+await main();

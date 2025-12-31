@@ -1,3 +1,5 @@
+import { on } from "cluster";
+
 export type GrApiCreds = {
 	apiKey: string;
 	mailingDomain?: string;
@@ -43,4 +45,43 @@ export async function getTags(creds: GrApiCreds, tags: string[]) {
 	} catch (err: unknown) {
 		throw err
 	}
+}
+
+export async function deleteTags(creds: GrApiCreds, tags: GrApiTag[]) {
+	const headers: Record<string, string> = {
+		"Content-Type": "application/json",
+		"X-Auth-Token": `api-key ${creds.apiKey}`,
+	};
+
+	if (creds.mailingDomain) {
+		headers["X-Domain"] = creds.mailingDomain;
+	}
+
+	let deleted = 0;
+	let failed = 0;
+
+	for (const tag of tags) {
+		try {
+			const res = await fetch(`${creds.environment}tags/${tag.tagId}`, {
+				method: "DELETE",
+				headers,
+			});
+			if (!res.ok) {
+				const errorText = await res.text().catch(() => "");
+				const detail = errorText ? `: ${errorText}` : "";
+				console.error(
+					`Error deleting tag ${tag.name} (${tag.tagId}): ${res.status} ${res.statusText}${detail}`,
+				);
+				failed++;
+				continue;
+			}
+			deleted++;
+
+		} catch (err: unknown) {
+			console.error(err instanceof Error ? err.message : "Error deleting tag");
+			failed++;
+		}
+	}
+
+	console.log(`Deleted: ${deleted}, Failed: ${failed}`);
 }
