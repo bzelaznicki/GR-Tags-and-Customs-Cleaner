@@ -1,15 +1,24 @@
 # grcustomdeleter
 
-To install dependencies:
+Delete GetResponse tags or custom fields by name, with a confirmation prompt.
+
+## Install
 
 ```bash
 bun install
 ```
 
-To run:
+## Run
 
 ```bash
-bun run index.ts
+bun run index.ts --apiKey <API_KEY> --environment <PL|US|SMB|URL> [--mode tags|customs] [--file file.csv] [names...]
 ```
 
-This project was created using `bun init` in bun v1.2.13. [Bun](https://bun.sh) is a fast all-in-one JavaScript runtime.
+## Examples
+
+```bash
+bun run index.ts --apiKey "$GR_API_KEY" --environment US tag_one tag_two
+bun run index.ts --apiKey "$GR_API_KEY" --environment PL --mode customs --file customs.csv
+```
+
+Failed deletes are logged to `failed-tags.csv` or `failed-custom-fields.csv`.
