@@ -1,4 +1,4 @@
-import { type GrApiCreds, deleteTags, getTags } from "./grApi";
+import { type GrApiCreds, deleteCustoms, deleteTags, getCustoms, getTags } from "./grApi";
 import { parseArgs } from "util";
 import { readTagsFromCsv } from "./csv";
 import { createInterface } from "readline/promises";
@@ -25,6 +25,9 @@ async function main() {
 			file: {
 				type: "string",
 			},
+			mode: {
+				type: "string",
+			},
 		},
 		strict: true,
 		allowPositionals: true,
@@ -35,6 +38,11 @@ async function main() {
 	}
 	if (!values.environment) {
 		throw new Error("Missing required --environment");
+	}
+
+	const mode = (values.mode ?? "tags").toLowerCase();
+	if (mode !== "tags" && mode !== "customs") {
+		throw new Error("Invalid --mode. Use 'tags' or 'customs'.");
 	}
 
 	const environment =
@@ -51,11 +59,17 @@ async function main() {
 	const combinedTags = [...new Set([...fileTags, ...positionals])];
 
 	if (combinedTags.length === 0) {
-		throw new Error("No tags provided. Pass tag names or use --file.");
+		throw new Error("No names provided. Pass names or use --file.");
 	}
 
-	const tags = await getTags(creds, combinedTags);
-	console.log(`Found ${tags.length} tags.`);
+	const items =
+		mode === "customs"
+			? await getCustoms(creds, combinedTags)
+			: await getTags(creds, combinedTags);
+
+	console.log(
+		`Found ${items.length} ${mode === "customs" ? "custom fields" : "tags"}.`,
+	);
 	const rl = createInterface({ input: process.stdin, output: process.stdout });
 	try {
 		const answer = await rl.question("Delete them? (y/N): ");
@@ -63,7 +77,11 @@ async function main() {
 			console.log("Aborted.");
 			return;
 		}
-		await deleteTags(creds, tags);
+		if (mode === "customs") {
+			await deleteCustoms(creds, items);
+		} else {
+			await deleteTags(creds, items);
+		}
 	} finally {
 		rl.close();
 	}
