@@ -2,6 +2,7 @@ import { type GrApiCreds, deleteCustoms, deleteTags, getCustoms, getTags } from 
 import { parseArgs } from "util";
 import { readTagsFromCsv } from "./csv";
 import { createInterface } from "readline/promises";
+import { writeFile } from "fs/promises";
 
 const endpointMap: Record<string, GrApiCreds["environment"]> = {
 	PL: "https://api3.getresponse360.pl/v3/",
@@ -78,9 +79,27 @@ async function main() {
 			return;
 		}
 		if (mode === "customs") {
-			await deleteCustoms(creds, items);
+			const failures = await deleteCustoms(creds, items);
+			if (failures.length > 0) {
+				const logLines = [
+					"name,id",
+					...failures.map((custom) => `${custom.name},${custom.customFieldId}`),
+				];
+				const logFile = "failed-custom-fields.csv";
+				await writeFile(logFile, logLines.join("\n") + "\n", "utf8");
+				console.log(`Wrote ${failures.length} failures to ${logFile}`);
+			}
 		} else {
-			await deleteTags(creds, items);
+			const failures = await deleteTags(creds, items);
+			if (failures.length > 0) {
+				const logLines = [
+					"name,id",
+					...failures.map((tag) => `${tag.name},${tag.tagId}`),
+				];
+				const logFile = "failed-tags.csv";
+				await writeFile(logFile, logLines.join("\n") + "\n", "utf8");
+				console.log(`Wrote ${failures.length} failures to ${logFile}`);
+			}
 		}
 	} finally {
 		rl.close();

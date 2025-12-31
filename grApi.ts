@@ -92,6 +92,7 @@ export async function deleteTags(creds: GrApiCreds, tags: GrApiTag[]) {
 
 	let deleted = 0;
 	let failed = 0;
+	const failures: GrApiTag[] = [];
 
 	for (const tag of tags) {
 		try {
@@ -106,6 +107,7 @@ export async function deleteTags(creds: GrApiCreds, tags: GrApiTag[]) {
 					`Error deleting tag ${tag.name} (${tag.tagId}): ${res.status} ${res.statusText}${detail}`,
 				);
 				failed++;
+				failures.push(tag);
 				continue;
 			}
 			deleted++;
@@ -113,10 +115,12 @@ export async function deleteTags(creds: GrApiCreds, tags: GrApiTag[]) {
 		} catch (err: unknown) {
 			console.error(err instanceof Error ? err.message : "Error deleting tag");
 			failed++;
+			failures.push(tag);
 		}
 	}
 
 	console.log(`Deleted: ${deleted}, Failed: ${failed}`);
+	return failures;
 }
 
 export async function deleteCustoms(creds: GrApiCreds, customs: GrApiCustom[]) {
@@ -131,6 +135,7 @@ export async function deleteCustoms(creds: GrApiCreds, customs: GrApiCustom[]) {
 
 	let deleted = 0;
 	let failed = 0;
+	const failures: GrApiCustom[] = [];
 
 	for (const custom of customs) {
 		try {
@@ -145,6 +150,7 @@ export async function deleteCustoms(creds: GrApiCreds, customs: GrApiCustom[]) {
 					`Error deleting custom ${custom.name} (${custom.customFieldId}): ${res.status} ${res.statusText}${detail}`,
 				);
 				failed++;
+				failures.push(custom);
 				continue;
 			}
 			deleted++;
@@ -152,8 +158,10 @@ export async function deleteCustoms(creds: GrApiCreds, customs: GrApiCustom[]) {
 		} catch (err: unknown) {
 			console.error(err instanceof Error ? err.message : "Error deleting custom");
 			failed++;
+			failures.push(custom);
 		}
 	}
 
 	console.log(`Deleted: ${deleted}, Failed: ${failed}`);
+	return failures;
 }
